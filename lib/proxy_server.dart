@@ -22,6 +22,7 @@ class ProxyServer {
   HttpServer? _server;
   ServerSocket? _socksServer;
   RawDatagramSocket? _dnsServer;
+  HttpClient? _httpClient;
   final int port;
   final int socksPort;
   final int dnsPort;
@@ -91,6 +92,8 @@ class ProxyServer {
     _socksServer = null;
     _dnsServer?.close();
     _dnsServer = null;
+    _httpClient?.close(force: true);
+    _httpClient = null;
     onStatusChanged(false);
   }
 
@@ -335,8 +338,8 @@ class ProxyServer {
     ));
 
     try {
-      final client = HttpClient();
-      client.connectionTimeout = const Duration(seconds: 30);
+      final client = _httpClient ??= HttpClient()
+        ..connectionTimeout = const Duration(seconds: 30);
 
       final proxyRequest = await client.openUrl(method, uri);
 
@@ -386,8 +389,6 @@ class ProxyServer {
         url: uri.toString(),
         statusCode: proxyResponse.statusCode,
       ));
-
-      client.close();
     } catch (e) {
       onLog(ProxyLogEntry(
         timestamp: DateTime.now(),
